@@ -1,0 +1,27 @@
+{
+  "name": "ganggang",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "肛肛好 GangGang —— 提肛节奏音游",
+  "author": "麦极客 Maigic",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && npx wrangler pages deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "idb-keyval": "^6.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/web-bluetooth": "^0.0.22",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

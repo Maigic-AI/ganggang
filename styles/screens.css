@@ -1,0 +1,921 @@
+.screen {
+  position: relative;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.screen.center {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.hint {
+  color: var(--fg-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* 出品信息：少量、克制 */
+.site-footer {
+  margin-top: 28px;
+  padding-top: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--fg-muted);
+  text-align: center;
+  opacity: 0.85;
+}
+
+.site-footer a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px dotted currentColor;
+}
+
+.site-footer a:hover {
+  color: var(--accent);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.inline {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- 标题画面 ---------- */
+.title-logo {
+  font-size: clamp(56px, 12vw, 112px);
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  text-shadow:
+    -4px 0 0 var(--outline),
+    4px 0 0 var(--outline),
+    0 -4px 0 var(--outline),
+    0 4px 0 var(--outline),
+    -4px -4px 0 var(--outline),
+    4px 4px 0 var(--outline),
+    -4px 4px 0 var(--outline),
+    4px -4px 0 var(--outline),
+    8px 8px 0 var(--accent-2);
+  animation: beat-bounce var(--beat-dur) infinite;
+}
+
+.title-sub {
+  font-size: 24px;
+  letter-spacing: 0.3em;
+  color: var(--fg);
+  margin-top: 14px;
+  text-shadow: 3px 3px 0 var(--outline);
+}
+
+.title-tag {
+  color: var(--fg-muted);
+  font-size: 16px;
+  margin: 8px 0 32px;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(320px, 100%);
+}
+
+.menu button {
+  position: relative;
+  text-align: left;
+  padding: 14px 18px 14px 40px;
+  font-size: 24px;
+}
+
+/* 像素箭头光标：用 6px 方块拼成，颜色跟随按钮文字 */
+.menu button::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -15px;
+  background: currentColor;
+  opacity: 0;
+  box-shadow:
+    0 6px 0,
+    0 12px 0,
+    0 18px 0,
+    0 24px 0,
+    6px 6px 0,
+    6px 12px 0,
+    6px 18px 0,
+    12px 12px 0;
+}
+
+.menu button:hover::before,
+.menu button:focus-visible::before,
+.menu button.kb::before {
+  opacity: 1;
+  animation: cursor-bob var(--beat-dur) infinite;
+}
+
+.menu button:active::before {
+  animation: none;
+}
+
+.title-foot {
+  margin-top: 28px;
+  text-align: center;
+}
+
+/* ---------- 顶栏 ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.topbar h1 {
+  font-size: 24px;
+  text-shadow: 3px 3px 0 var(--outline);
+}
+
+/* ---------- 对话框 / 面板 ---------- */
+.panel {
+  background: var(--bg-2);
+  border: var(--px) solid var(--outline);
+  box-shadow: 6px 6px 0 var(--outline);
+  padding: 18px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+}
+
+.row + .row {
+  border-top: 2px solid var(--bg-3);
+}
+
+.row label {
+  flex: 1;
+}
+
+.row .value {
+  min-width: 84px;
+  text-align: right;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.row input[type='range'] {
+  flex: 1.4;
+}
+
+/* ---------- 选歌 ---------- */
+.song-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.song-item {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px 10px 10px;
+  background: var(--bg-2);
+  border: var(--px) solid var(--outline);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+}
+
+.song-item:hover,
+.song-item:focus-visible,
+.song-item.kb {
+  border-color: var(--accent);
+  outline: none;
+  background: var(--bg-3);
+}
+
+.song-item:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 var(--outline);
+}
+
+.song-rank {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  border: 3px solid var(--outline);
+  background: var(--bg-3);
+  color: var(--fg-muted);
+}
+
+.song-rank.SS,
+.song-rank.S {
+  background: var(--judge-perfect);
+  color: var(--outline);
+}
+
+.song-rank.A {
+  background: var(--judge-great);
+  color: var(--outline);
+}
+
+.song-rank.B {
+  background: var(--judge-ok);
+  color: var(--outline);
+}
+
+.song-rank.C {
+  background: var(--fg-muted);
+  color: var(--outline);
+}
+
+.song-item .title {
+  font-size: 18px;
+}
+
+.song-item .sub {
+  color: var(--fg-muted);
+  font-size: 14px;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.song-item .actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+/* ---------- 统一导入歌曲对话框 ---------- */
+.import-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 6, 20, 0.82);
+}
+
+.import-dialog {
+  width: min(620px, 96vw);
+  max-height: 92vh;
+  overflow: auto;
+  text-align: left;
+  gap: 12px;
+}
+
+.import-dialog h2 {
+  align-self: center;
+}
+
+.import-local {
+  width: 100%;
+  border: 3px dashed var(--fg-muted);
+  padding: 16px;
+  text-align: center;
+  cursor: pointer;
+  background: rgba(10, 6, 20, 0.35);
+}
+
+.import-local.over,
+.import-local:hover,
+.import-local:focus-visible {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--bg-2);
+  outline: none;
+}
+
+.import-local-title {
+  font-size: 18px;
+  color: var(--fg);
+  margin-bottom: 4px;
+}
+
+.import-sep {
+  text-align: center;
+  color: var(--fg-muted);
+  font-size: 14px;
+}
+
+.import-more summary {
+  cursor: pointer;
+}
+
+.online-fields {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.online-fields button {
+  align-self: flex-start;
+}
+
+.url-input {
+  width: 100%;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--fg);
+  background: var(--bg-3);
+  border: 3px solid var(--outline);
+  border-radius: 0;
+  padding: 8px 10px;
+  box-shadow: 0 3px 0 var(--outline);
+}
+
+.url-input::placeholder {
+  color: var(--fg-muted);
+}
+
+.url-input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* ---------- 游戏页 ---------- */
+.play-screen {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+  max-width: none;
+  background: var(--bg);
+}
+
+.play-screen canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: rgba(10, 6, 20, 0.78);
+  text-align: center;
+  padding: 24px;
+}
+
+.dialog {
+  background: var(--bg-2);
+  border: var(--px) solid var(--outline);
+  box-shadow: 8px 8px 0 var(--outline);
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+  width: min(400px, 92vw);
+}
+
+.dialog h2 {
+  font-size: 32px;
+  color: var(--accent);
+  text-shadow: 3px 3px 0 var(--outline);
+}
+
+.dialog .dialog-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.pause-btn {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  z-index: 5;
+  padding: 8px 14px;
+  font-size: 16px;
+  background: var(--bg-2);
+}
+
+.countdown {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 120px;
+  color: var(--accent);
+  pointer-events: none;
+  text-shadow:
+    -6px 0 0 var(--outline),
+    6px 0 0 var(--outline),
+    0 -6px 0 var(--outline),
+    0 6px 0 var(--outline),
+    12px 12px 0 var(--accent-2);
+  animation: count-pop 0.3s steps(3, end) both;
+}
+
+.countdown.go {
+  font-size: 96px;
+  color: var(--accent-2);
+  text-shadow:
+    -6px 0 0 var(--outline),
+    6px 0 0 var(--outline),
+    0 -6px 0 var(--outline),
+    0 6px 0 var(--outline),
+    12px 12px 0 var(--accent);
+}
+
+@keyframes count-pop {
+  from {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* ---------- 结果页 ---------- */
+.result-song {
+  color: var(--fg-muted);
+  font-size: 16px;
+}
+
+.rank {
+  font-size: 144px;
+  line-height: 1;
+  text-shadow:
+    -6px 0 0 var(--outline),
+    6px 0 0 var(--outline),
+    0 -6px 0 var(--outline),
+    0 6px 0 var(--outline),
+    -6px -6px 0 var(--outline),
+    6px 6px 0 var(--outline),
+    -6px 6px 0 var(--outline),
+    6px -6px 0 var(--outline),
+    14px 14px 0 var(--outline);
+  animation: rank-slam 0.45s steps(5, end) both;
+}
+
+@keyframes rank-slam {
+  from {
+    transform: scale(3) rotate(-8deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.result-score {
+  font-size: 48px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 4px 4px 0 var(--outline);
+}
+
+.result-acc {
+  color: var(--fg-muted);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-timing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: min(560px, 92vw);
+  margin-top: -4px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  text-align: center;
+}
+
+.new-record {
+  font-size: 16px;
+  color: var(--outline);
+  background: var(--accent-2);
+  border: 3px solid var(--outline);
+  padding: 2px 12px;
+  animation: blink 0.5s steps(1) infinite;
+}
+
+.judge-rows {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px 14px;
+  align-items: center;
+  width: min(440px, 100%);
+  margin: 16px 0 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.judge-rows .k {
+  font-size: 16px;
+  min-width: 72px;
+}
+
+.judge-rows .bar {
+  height: 14px;
+  border: 2px solid var(--outline);
+  background: var(--bg-3);
+  position: relative;
+}
+
+.judge-rows .bar > div {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  transition: width 0.6s steps(12, end);
+}
+
+.judge-rows .v {
+  text-align: right;
+  min-width: 56px;
+  font-size: 20px;
+}
+
+.judge-perfect { color: var(--judge-perfect); }
+.judge-great { color: var(--judge-great); }
+.judge-ok { color: var(--judge-ok); }
+.judge-miss { color: var(--judge-miss); }
+
+/* ---------- 提示条 ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  background: var(--bg-2);
+  border: var(--px) solid var(--outline);
+  box-shadow: var(--shadow);
+  padding: 12px 18px;
+  color: var(--fg);
+  font-size: 16px;
+  z-index: 50;
+  max-width: min(560px, 92vw);
+  animation: toast-in 0.2s steps(3, end);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* ---------- 18+ 门禁 ---------- */
+.gate {
+  max-width: 580px;
+  text-align: left;
+}
+
+.gate h1 {
+  font-size: 32px;
+  color: var(--accent);
+  text-shadow: 3px 3px 0 var(--outline);
+  margin-bottom: 12px;
+}
+
+.warn {
+  border: 3px solid var(--judge-miss);
+  padding: 14px;
+  margin: 14px 0;
+  line-height: 1.7;
+  background: rgba(255, 61, 90, 0.08);
+}
+
+/* ---------- 设备面板 ---------- */
+.meter {
+  height: 16px;
+  border: 3px solid var(--outline);
+  background: var(--bg-3);
+  position: relative;
+  overflow: hidden;
+}
+
+.meter > div {
+  height: 100%;
+  width: 0;
+  background: var(--hold);
+  transition: width 0.08s linear;
+}
+
+.meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 12px, var(--outline) 12px 15px);
+  pointer-events: none;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 3px solid var(--outline);
+  font-size: 14px;
+  background: var(--bg-3);
+}
+
+.tag.ok {
+  color: var(--judge-perfect);
+  border-color: var(--judge-perfect);
+}
+
+.tag.warn {
+  color: var(--judge-ok);
+  border-color: var(--judge-ok);
+}
+
+.tag.bad {
+  color: var(--judge-miss);
+  border-color: var(--judge-miss);
+}
+
+.stage {
+  color: var(--judge-ok);
+  min-height: 1.5em;
+  font-weight: 400;
+}
+
+/* ---------- 打谱编辑器 ---------- */
+.editor-root {
+  padding: 0;
+  max-width: none;
+  height: 100vh;
+}
+
+.editor-root > .topbar {
+  padding: 12px 16px;
+  margin: 0;
+  flex: none;
+}
+
+.editor-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.editor-canvas {
+  flex: 1;
+  position: relative;
+}
+
+.editor-side {
+  width: 320px;
+  flex: none;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-2);
+  border-left: var(--px) solid var(--outline);
+}
+
+.editor-time {
+  font-variant-numeric: tabular-nums;
+  font-size: 24px;
+  color: var(--accent);
+  text-shadow: 3px 3px 0 var(--outline);
+}
+
+.note-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.note-item {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 8px;
+  padding: 4px 8px;
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.note-item:hover {
+  background: var(--bg-3);
+}
+
+.note-item.selected {
+  background: var(--bg-3);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.note-item .idx {
+  color: var(--fg-muted);
+}
+
+.note-item .type.hold {
+  color: var(--hold);
+}
+
+.note-item .type.tap {
+  color: var(--note);
+}
+
+.timeline {
+  position: relative;
+  height: 20px;
+  border: 3px solid var(--outline);
+  background: var(--bg-3);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.timeline > .fill {
+  height: 100%;
+  width: 0;
+  background: var(--bg-2);
+}
+
+.timeline .tick {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--note);
+}
+
+.timeline .tick.hold {
+  background: var(--hold);
+}
+
+/* ---------- 加载遮罩（进入游戏 / 打谱 时阻断其它跳转） ---------- */
+.loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(10, 6, 20, 0.86);
+}
+
+.loading-box {
+  width: min(460px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 28px 24px;
+  background: var(--bg-2);
+  border: var(--px) solid var(--outline);
+  box-shadow: 8px 8px 0 var(--outline);
+  text-align: center;
+}
+
+.loading-title {
+  font-size: 24px;
+  color: var(--accent);
+  text-shadow: 3px 3px 0 var(--outline);
+}
+
+.loading-detail {
+  font-size: 16px;
+  color: var(--fg);
+}
+
+.loading-note {
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.loading-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 32px;
+}
+
+.loading-bars i {
+  display: block;
+  width: 10px;
+  height: 12px;
+  background: var(--accent);
+  border: 2px solid var(--outline);
+  animation: loading-blink 0.8s steps(2, end) infinite;
+}
+
+.loading-bars i:nth-child(2) {
+  height: 20px;
+  background: var(--accent-2);
+  animation-delay: 0.1s;
+}
+
+.loading-bars i:nth-child(3) {
+  height: 28px;
+  animation-delay: 0.2s;
+}
+
+.loading-bars i:nth-child(4) {
+  height: 16px;
+  background: var(--accent-2);
+  animation-delay: 0.3s;
+}
+
+.loading-bars i:nth-child(5) {
+  height: 24px;
+  animation-delay: 0.4s;
+}
+
+.loading-bars i:nth-child(6) {
+  height: 14px;
+  background: var(--accent-2);
+  animation-delay: 0.5s;
+}
+
+.loading-bars i:nth-child(7) {
+  height: 18px;
+  animation-delay: 0.6s;
+}
+
+@keyframes loading-blink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ---------- 跟拍录入 ---------- */
+.rec-status {
+  flex: none;
+  min-height: 46px;
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--accent);
+  background: var(--bg-3);
+  border: 3px solid var(--outline);
+}
+
+.rec-btn.rec-on {
+  background: var(--judge-miss);
+  color: var(--fg);
+  border-color: var(--outline);
+}
+
+.rec-btn.rec-on:hover,
+.rec-btn.rec-on:focus-visible {
+  background: var(--judge-miss);
+  color: var(--outline);
+  border-color: var(--outline);
+}
+
+@media (max-width: 600px) {
+  .screen { padding: 16px; }
+  .song-item { grid-template-columns: 48px 1fr; }
+  .song-item .actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .song-rank { width: 44px; height: 44px; font-size: 22px; }
+  .rank { font-size: 112px; }
+  .countdown { font-size: 96px; }
+  .editor-side { width: 100%; }
+}

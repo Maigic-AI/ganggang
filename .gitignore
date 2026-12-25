@@ -1,0 +1,26 @@
+# 依赖 / 构建产物 / 缓存
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+
+# 内部资料：不对外发布（竞品调研、授权分析、内部技术方案等）
+research/
+docs/internal/
+
+# 本地环境 / 密钥 / 个人配置
+.env
+.env.*
+*.local
+*.pem
+*.key
+.idea/
+.vscode/
+
+# 部署工具缓存
+.wrangler/
+
+# 日志 / 系统文件
+*.log
+.DS_Store
+Thumbs.db

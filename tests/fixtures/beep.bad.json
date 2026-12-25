@@ -1,0 +1,18 @@
+{
+  "format": "gangchart",
+  "version": 1,
+  "meta": {
+    "title": "坏谱面",
+    "bpm": 120
+  },
+  "notes": [
+    {
+      "t": 1,
+      "type": "tap"
+    },
+    {
+      "t": 1,
+      "type": "tap"
+    }
+  ]
+}

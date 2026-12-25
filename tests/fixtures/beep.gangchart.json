@@ -1,0 +1,71 @@
+{
+  "format": "gangchart",
+  "version": 1,
+  "meta": {
+    "title": "测试滴答",
+    "artist": "fixtures",
+    "charter": "test",
+    "bpm": 120,
+    "offset": 0,
+    "audio": "beep.wav"
+  },
+  "notes": [
+    {
+      "t": 0.5,
+      "type": "tap"
+    },
+    {
+      "t": 1,
+      "type": "tap"
+    },
+    {
+      "t": 1.5,
+      "type": "tap"
+    },
+    {
+      "t": 2,
+      "type": "tap"
+    },
+    {
+      "t": 2.5,
+      "type": "tap"
+    },
+    {
+      "t": 3,
+      "type": "tap"
+    },
+    {
+      "t": 3.5,
+      "type": "tap"
+    },
+    {
+      "t": 4,
+      "type": "hold",
+      "d": 0.8
+    },
+    {
+      "t": 5,
+      "type": "tap"
+    },
+    {
+      "t": 5.5,
+      "type": "tap"
+    },
+    {
+      "t": 6,
+      "type": "tap"
+    },
+    {
+      "t": 6.5,
+      "type": "tap"
+    },
+    {
+      "t": 7,
+      "type": "tap"
+    },
+    {
+      "t": 7.5,
+      "type": "tap"
+    }
+  ]
+}

@@ -1,0 +1,222 @@
+{
+  "format": "gangchart",
+  "version": 1,
+  "meta": {
+    "title": "铃儿响叮当 · Jingle Bells",
+    "artist": "James Lord Pierpont（1857）",
+    "charter": "GangGang 默认圣诞曲",
+    "bpm": 120,
+    "offset": 0,
+    "audio": "jingle-bells.mp3"
+  },
+  "notes": [
+    {
+      "t": 2,
+      "type": "tap"
+    },
+    {
+      "t": 2.5,
+      "type": "tap"
+    },
+    {
+      "t": 3,
+      "type": "hold",
+      "d": 0.75
+    },
+    {
+      "t": 4,
+      "type": "tap"
+    },
+    {
+      "t": 4.5,
+      "type": "tap"
+    },
+    {
+      "t": 5,
+      "type": "hold",
+      "d": 0.75
+    },
+    {
+      "t": 6,
+      "type": "tap"
+    },
+    {
+      "t": 6.5,
+      "type": "tap"
+    },
+    {
+      "t": 7,
+      "type": "tap"
+    },
+    {
+      "t": 7.5,
+      "type": "tap"
+    },
+    {
+      "t": 8,
+      "type": "hold",
+      "d": 1.5
+    },
+    {
+      "t": 10,
+      "type": "tap"
+    },
+    {
+      "t": 10.5,
+      "type": "tap"
+    },
+    {
+      "t": 11,
+      "type": "tap"
+    },
+    {
+      "t": 11.5,
+      "type": "tap"
+    },
+    {
+      "t": 12,
+      "type": "tap"
+    },
+    {
+      "t": 12.5,
+      "type": "tap"
+    },
+    {
+      "t": 13,
+      "type": "tap"
+    },
+    {
+      "t": 13.5,
+      "type": "tap"
+    },
+    {
+      "t": 14,
+      "type": "tap"
+    },
+    {
+      "t": 14.5,
+      "type": "tap"
+    },
+    {
+      "t": 15,
+      "type": "tap"
+    },
+    {
+      "t": 15.5,
+      "type": "tap"
+    },
+    {
+      "t": 16,
+      "type": "tap"
+    },
+    {
+      "t": 16.5,
+      "type": "tap"
+    },
+    {
+      "t": 17,
+      "type": "hold",
+      "d": 0.75
+    },
+    {
+      "t": 18,
+      "type": "tap"
+    },
+    {
+      "t": 18.5,
+      "type": "tap"
+    },
+    {
+      "t": 19,
+      "type": "hold",
+      "d": 0.75
+    },
+    {
+      "t": 20,
+      "type": "tap"
+    },
+    {
+      "t": 20.5,
+      "type": "tap"
+    },
+    {
+      "t": 21,
+      "type": "hold",
+      "d": 0.75
+    },
+    {
+      "t": 22,
+      "type": "tap"
+    },
+    {
+      "t": 22.5,
+      "type": "tap"
+    },
+    {
+      "t": 23,
+      "type": "tap"
+    },
+    {
+      "t": 23.5,
+      "type": "tap"
+    },
+    {
+      "t": 24,
+      "type": "hold",
+      "d": 1.5
+    },
+    {
+      "t": 26,
+      "type": "tap"
+    },
+    {
+      "t": 26.5,
+      "type": "tap"
+    },
+    {
+      "t": 27,
+      "type": "tap"
+    },
+    {
+      "t": 27.5,
+      "type": "tap"
+    },
+    {
+      "t": 28,
+      "type": "tap"
+    },
+    {
+      "t": 28.5,
+      "type": "tap"
+    },
+    {
+      "t": 29,
+      "type": "tap"
+    },
+    {
+      "t": 29.5,
+      "type": "tap"
+    },
+    {
+      "t": 30,
+      "type": "tap"
+    },
+    {
+      "t": 30.5,
+      "type": "tap"
+    },
+    {
+      "t": 31,
+      "type": "tap"
+    },
+    {
+      "t": 31.5,
+      "type": "tap"
+    },
+    {
+      "t": 32,
+      "type": "hold",
+      "d": 1.5
+    }
+  ]
+}

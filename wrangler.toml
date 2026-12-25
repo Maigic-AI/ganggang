@@ -1,0 +1,3 @@
+name = "ganggang"
+compatibility_date = "2026-12-25"
+pages_build_output_dir = "./dist"
