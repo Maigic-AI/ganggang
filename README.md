@@ -5,6 +5,8 @@
 **麦极客 Maigic** 出品的提肛节奏音游：跟着音乐收紧、放松，把每一次提肛变成一次按拍。
 纯前端、零后端，所有歌曲与成绩只保存在本机浏览器。
 
+**在线试玩：[https://gang.maigic.top/](https://gang.maigic.top/)**
+
 更多作品：[maigic.top](https://maigic.top/)
 
 ## 玩法

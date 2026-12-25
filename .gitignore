@@ -24,3 +24,6 @@ docs/internal/
 *.log
 .DS_Store
 Thumbs.db
+
+# 宣传片制作工程、录屏素材与发布文档（本地私有，不随公开仓库发布）
+promo/
