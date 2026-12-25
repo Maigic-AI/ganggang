@@ -5,6 +5,7 @@
   "type": "module",
   "description": "肛肛好 GangGang —— 提肛节奏音游",
   "author": "麦极客 Maigic",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

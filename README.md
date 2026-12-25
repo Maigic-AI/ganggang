@@ -46,12 +46,14 @@ public/
   fonts/       Fusion Pixel 像素字体与许可证
 scripts/       make-christmas-song.mjs（重新生成圣诞曲音频+谱面）
 tests/         vitest 单测
+LICENSES/      第三方许可全文（如 Apache-2.0）
 ```
 
-## 版权与来源
+## 许可与来源
 
-- © 2026 麦极客 Maigic · [maigic.top](https://maigic.top/)
-- 项目代码为本项目原创；界面字体 [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) 等按 OFL 等开源许可证分发，许可证文本见 `public/fonts/LICENSES/`。
+- 项目代码以 [MIT License](LICENSE) 发布 · © 2026 麦极客 Maigic · [maigic.top](https://maigic.top/)
+- 界面字体 [Fusion Pixel](https://github.com/TakWolf/fusion-pixel-font) 等按 OFL 等各自许可证分发（不适用 MIT），许可证文本见 `public/fonts/` 与 `public/fonts/LICENSES/`。
+- 运行时依赖 `idb-keyval` 为 Apache-2.0；DG-LAB 灵猫协议文档引用为 CC BY 4.0。完整第三方许可与来源见 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 - 默认圣诞曲《铃儿响叮当 · Jingle Bells》：旋律由 James Lord Pierpont 于 1857 年发表，已进入公有领域；音频为本项目用 `scripts/make-christmas-song.mjs` **自行合成**的原创录音，不使用任何第三方录音。
 - 内置演示曲《刚好一拍》由 Web Audio 实时合成，与谱面同源生成。
 - 用户导入的歌曲/谱面仅保存在本机浏览器（IndexedDB），不会上传到任何服务器。
