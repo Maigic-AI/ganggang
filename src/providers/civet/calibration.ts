@@ -1,5 +1,5 @@
 import type { AudioEngine } from '../../core/audio';
-import { downloadText } from '../../core/chart';
+import { downloadText } from '../../platform/exportText.web';
 import type { JudgeWindows } from '../../core/types';
 import type { Sample } from './pipeline';
 import type { CivetProvider } from './civetProvider';

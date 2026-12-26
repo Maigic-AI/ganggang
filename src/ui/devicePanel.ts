@@ -6,7 +6,7 @@ import {
   windowsFromSigma,
 } from '../providers/civet/calibration';
 import { RECONNECT_GUIDE, STATUS_LABEL, type CivetProvider, type CivetStatus } from '../providers/civet/civetProvider';
-import type { CivetSettings } from '../core/types';
+import { CIVET_SETTINGS_DEFAULT, type CivetSettings } from '../core/types';
 import type { App } from './app';
 import { h, toast } from './dom';
 
@@ -95,7 +95,7 @@ export function renderDevicePanel(app: App, provider: CivetProvider): HTMLElemen
   const refBtn = h('button', { class: 'sm', onclick: () =>
     void run(async () => {
       const ref = await calibrateRef(provider, (m) => (stage.textContent = m));
-      const civet = { ...app.settings.civet, ref };
+      const civet = { ...CIVET_SETTINGS_DEFAULT, ...app.settings.civet, ref };
       await app.saveSettings({ civet });
       provider.applySettings(civet);
       stage.textContent = `力度标定完成：ref = ${ref.toFixed(2)} kPa`;
@@ -105,7 +105,7 @@ export function renderDevicePanel(app: App, provider: CivetProvider): HTMLElemen
   const latencyBtn = h('button', { class: 'sm', onclick: () =>
     void run(async () => {
       const r = await calibrateLatency(provider, app.audio, { onStage: (m) => (stage.textContent = m) });
-      const civet = { ...app.settings.civet, sensorOffsetMs: r.muMs, sigmaMs: r.sigmaMs, windowsMs: windowsFromSigma(r.sigmaMs) };
+      const civet = { ...CIVET_SETTINGS_DEFAULT, ...app.settings.civet, sensorOffsetMs: r.muMs, sigmaMs: r.sigmaMs, windowsMs: windowsFromSigma(r.sigmaMs) };
       await app.saveSettings({ civet });
       provider.applySettings(civet);
       stage.textContent = `延迟标定完成：μ = ${r.muMs} ms，σ = ${r.sigmaMs} ms（${r.n} 次）→ 判定窗 ±${civet.windowsMs.perfect}/${civet.windowsMs.great}/${civet.windowsMs.ok} ms`;
@@ -114,7 +114,7 @@ export function renderDevicePanel(app: App, provider: CivetProvider): HTMLElemen
 
   const csvBtn = h('button', { class: 'sm', onclick: () => (provider.log.length ? exportSamplesCsv(provider.log) : toast('还没有采样数据')) }, '导出采样 CSV');
 
-  const c = app.settings.civet;
+  const c = app.settings.civet ?? CIVET_SETTINGS_DEFAULT;
   const param = (label: string, value: number, min: number, max: number, step: number, apply: (cv: CivetSettings, v: number) => void, fmt: (v: number) => string = (v) => v.toFixed(2)) => {
     const val = h('span', { class: 'value' }, fmt(value));
     const input = h('input', { type: 'range', min, max, step, value }) as HTMLInputElement;
@@ -122,10 +122,10 @@ export function renderDevicePanel(app: App, provider: CivetProvider): HTMLElemen
       const v = Number(input.value);
       val.textContent = fmt(v);
       void (async () => {
-        const civet = { ...app.settings.civet };
+        const civet = { ...CIVET_SETTINGS_DEFAULT, ...app.settings.civet };
         apply(civet, v);
         await app.saveSettings({ civet });
-        provider.applySettings(app.settings.civet);
+        provider.applySettings(app.settings.civet ?? CIVET_SETTINGS_DEFAULT);
       })();
     });
     return h('div', { class: 'row', style: 'padding:4px 0' }, h('label', { class: 'hint' }, label), input, h('div', { class: 'value' }, val));

@@ -132,7 +132,8 @@ export interface Settings {
   shake: boolean;
   /** 菜单与界面音效 */
   uiSfx: boolean;
-  civet: CivetSettings;
+  /** 灵猫传感器标定参数。仅网页版增强模式使用；默认不带该字段，小红书小工具版不写入 */
+  civet?: CivetSettings;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -144,17 +145,19 @@ export const DEFAULT_SETTINGS: Settings = {
   themeId: 'pixel-night',
   shake: true,
   uiSfx: true,
-  civet: {
-    sensorOffsetMs: 0,
-    sigmaMs: 0,
-    /** 最大舒适收缩峰值 ΔkPa（标定前为经验起点值） */
-    ref: 5,
-    thetaHi: 0.35,
-    thetaLoRatio: 0.5,
-    alpha: 0.5,
-    windowsMs: { ...JUDGE_WINDOWS.relaxed },
-    color: 0x02,
-  },
+};
+
+/** 灵猫增强模式（网页版 /civet/）专用的默认参数，进入增强模式时才写入设置 */
+export const CIVET_SETTINGS_DEFAULT: CivetSettings = {
+  sensorOffsetMs: 0,
+  sigmaMs: 0,
+  /** 最大舒适收缩峰值 ΔkPa（标定前为经验起点值） */
+  ref: 5,
+  thetaHi: 0.35,
+  thetaLoRatio: 0.5,
+  alpha: 0.5,
+  windowsMs: { ...JUDGE_WINDOWS.relaxed },
+  color: 0x02,
 };
 
 /** 下落速度档位 1..10 → 音符从顶部落到判定线所用秒数 */

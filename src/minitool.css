@@ -1,0 +1,3 @@
+/* 小工具样式入口：仅由 scripts/build-minitool.mjs 作为构建 input 使用，产出独立 .css（src/minitool.css） */
+@import '../styles/base.css';
+@import '../styles/screens.css';

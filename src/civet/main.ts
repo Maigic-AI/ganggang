@@ -1,4 +1,5 @@
 import { openEditor } from '../editor/editor';
+import { CIVET_SETTINGS_DEFAULT } from '../core/types';
 import { CivetProvider } from '../providers/civet/civetProvider';
 import { Backdrop } from '../render/backdrop';
 import { applyTheme } from '../render/theme';
@@ -67,7 +68,13 @@ function boot(): void {
     variant: 'civet',
     openEditor,
     renderDevicePanel: () => (panel ??= renderDevicePanel(app, provider)),
-    windowsFor: (s) => s.civet.windowsMs,
+    titleTag: {
+      tag: '灵猫增强模式 · 刚好一拍，肛肛好',
+      foot: '请先连接灵猫，或开启「模拟设备」',
+      notice: '本页面为增强模式：需 Chrome / Edge 浏览器与蓝牙。仅面向成年人；非 DG-LAB 官方产品，仅作设备兼容说明。',
+      noticeUrl: 'https://github.com/dungeonlab-open/dglab-bluetooth-protocol/blob/main/safety-notices/civet.md',
+    },
+    windowsFor: (s) => (s.civet ?? CIVET_SETTINGS_DEFAULT).windowsMs,
     denyPlay: () =>
       provider.status === 'connected' || provider.status === 'simulated' || provider.status === 'stale'
         ? null
@@ -80,7 +87,11 @@ function boot(): void {
     }
   });
 
-  void app.init().then(() => provider.applySettings(app.settings.civet));
+  void app.init().then(async () => {
+    // 增强模式才把灵猫参数写入设置；普通版与小工具版的设置里不带这些字段
+    if (!app.settings.civet) await app.saveSettings({ civet: CIVET_SETTINGS_DEFAULT });
+    provider.applySettings(app.settings.civet ?? CIVET_SETTINGS_DEFAULT);
+  });
 
   if (import.meta.env.DEV) {
     (window as unknown as { __ganggang: App; __civet: CivetProvider }).__ganggang = app;

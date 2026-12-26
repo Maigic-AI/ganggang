@@ -3,7 +3,6 @@ import {
   MIN_HOLD,
   chartDuration,
   chartFileName,
-  downloadText,
   makeChart,
   normalizeNotes,
   parseChart,
@@ -12,6 +11,7 @@ import {
 import { Clock } from '../core/clock';
 import { speedToApproach, type Chart, type Note, type SongEntry } from '../core/types';
 import { GameRenderer } from '../render/gameCanvas';
+import { downloadText } from '../platform/exportText.web';
 import * as db from '../storage/db';
 import type { App, LoadingTask } from '../ui/app';
 import { clear, h, toast } from '../ui/dom';
@@ -70,12 +70,8 @@ class Editor {
 
   async open(task: LoadingTask): Promise<void> {
     const app = this.app;
-    try {
-      const saved = localStorage.getItem(SNAP_STORAGE_KEY) as Snap | null;
-      if (saved && SNAP_VALUES.includes(saved)) this.snap = saved;
-    } catch {
-      /* localStorage 不可用时用默认值 */
-    }
+    const saved = await db.getPref<Snap>(SNAP_STORAGE_KEY);
+    if (saved && SNAP_VALUES.includes(saved)) this.snap = saved;
     try {
       await app.audio.ensureRunning();
       if (task.cancelled) return;
@@ -94,11 +90,11 @@ class Editor {
       return;
     }
 
-    this.canvas = h('canvas', { style: 'position:absolute;inset:0;width:100%;height:100%;touch-action:none' }) as HTMLCanvasElement;
+    this.canvas = h('canvas', { style: 'position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none' }) as HTMLCanvasElement;
     this.listEl = h('div', { class: 'note-list' });
     this.timeEl = h('div', { class: 'editor-time' }, '0.00s');
     this.tlFill = h('div', { class: 'fill' });
-    this.tlTicks = h('div', { style: 'position:absolute;inset:0' });
+    this.tlTicks = h('div', { style: 'position:absolute;top:0;left:0;width:100%;height:100%' });
     this.timeline = h(
       'div',
       {
@@ -127,11 +123,8 @@ class Editor {
       {
         onchange: (e: Event) => {
           this.snap = (e.target as HTMLSelectElement).value as Snap;
-          try {
-            localStorage.setItem(SNAP_STORAGE_KEY, this.snap);
-          } catch {
-            /* 记不住也不影响本次使用 */
-          }
+          // 记不住也不影响本次使用，因此不提示失败
+          void db.setPref(SNAP_STORAGE_KEY, this.snap);
         },
       },
       ...SNAP_OPTIONS.map((o) => h('option', { value: o.value, selected: o.value === this.snap }, o.label)),
@@ -651,7 +644,10 @@ class Editor {
           createdAt: Date.now(),
         }
       : { ...this.song, chart };
-    await db.saveSong(entry);
+    if (!(await db.saveSong(entry))) {
+      toast('保存失败：当前环境的本地存储不可用');
+      return;
+    }
     await db.clearDraft(this.song.id);
     this.dirty = false;
     this.close();
@@ -664,7 +660,7 @@ class Editor {
     const chart = this.validate();
     if (!chart) return;
     this.pause();
-    await db.saveDraft(this.song.id, this.notes);
+    if (!(await db.saveDraft(this.song.id, this.notes))) toast('草稿未能保存：当前环境的本地存储不可用');
     this.dirty = false;
     this.close();
     void this.app.startPlay(this.song, chart, { record: false, leadInSec: 2, onExit: () => this.app.openEditorFor(this.song) });
@@ -674,8 +670,9 @@ class Editor {
 
   private async back(): Promise<void> {
     if (this.dirty) {
-      if (this.notes.length) await db.saveDraft(this.song.id, this.notes);
-      else await db.clearDraft(this.song.id);
+      if (this.notes.length) {
+        if (!(await db.saveDraft(this.song.id, this.notes))) toast('草稿未能保存：当前环境的本地存储不可用');
+      } else await db.clearDraft(this.song.id);
     }
     this.close();
     void this.app.showSelect();

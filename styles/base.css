@@ -47,6 +47,7 @@ body {
   font-size: 16px;
   line-height: 1.5;
   -webkit-font-smoothing: none;
+  -webkit-touch-callout: none;
   overscroll-behavior: none;
   touch-action: manipulation;
 }
@@ -60,7 +61,10 @@ body {
 /* 页面背后的像素夜景 */
 .backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   z-index: 0;
@@ -81,6 +85,43 @@ a {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+}
+
+/* ---------- 焦点：Chrome 61 不认识 :focus-visible，先用 :focus 给出基线焦点样式 ---------- */
+button:focus,
+.song-item:focus,
+.import-local:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input[type='number']:focus,
+select:focus,
+.url-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.menu button:focus::before {
+  opacity: 1;
+  animation: cursor-bob var(--beat-dur) infinite;
+}
+
+/* 增强层：支持 :focus-visible 的内核只在键盘焦点时显示基线焦点框 */
+@supports selector(:focus-visible) {
+  button:focus:not(:focus-visible),
+  .song-item:focus:not(:focus-visible),
+  .import-local:focus:not(:focus-visible),
+  input[type='number']:focus:not(:focus-visible),
+  select:focus:not(:focus-visible),
+  .url-input:focus:not(:focus-visible) {
+    outline: none;
+  }
+
+  .menu button:focus:not(:focus-visible):not(.kb)::before {
+    opacity: 0;
+    animation: none;
+  }
 }
 
 /* ---------- 按键：实心描边 + 底部厚度，按下时下沉 ---------- */

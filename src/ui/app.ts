@@ -1,19 +1,12 @@
 import { DEMO_SONG, renderDemoBuffer } from '../content/demo';
 import { CHRISTMAS_SONG } from '../content/christmas';
 import { AudioEngine, audioExtOk } from '../core/audio';
-import { chartDuration, chartFileName, downloadText, parseChart, serializeChart } from '../core/chart';
+import { chartDuration, chartFileName, parseChart, serializeChart } from '../core/chart';
 import { Clock } from '../core/clock';
 import type { InputProvider } from '../core/input';
 import { Judge } from '../core/judge';
 import { calibrateKeyOffset, type KeyCalibrationResult } from '../core/keyCalibration';
-import {
-  makePlaceholderChart,
-  onlineImportErrorMessage,
-  resolveImportUrl,
-  titleFromFileName,
-  titleFromUrl,
-  type OnlineImportInput,
-} from '../core/onlineImport';
+import { makePlaceholderChart, titleFromFileName, type OnlineImportInput } from '../core/onlineImport';
 import { GameSession } from '../core/scheduler';
 import {
   JUDGE_WINDOWS,
@@ -28,6 +21,9 @@ import { Backdrop } from '../render/backdrop';
 import { GameRenderer } from '../render/gameCanvas';
 import type { Theme } from '../render/theme';
 import { pixelNight } from '../render/themes/pixelNight';
+import { loadBuiltinAudio } from '../platform/builtinAudio.web';
+import { importFromUrls as runOnlineImport } from '../platform/onlineImport.web';
+import { downloadText } from '../platform/exportText.web';
 import * as db from '../storage/db';
 import { clear, h, toast } from './dom';
 import { renderHome, renderSelect, renderSettings, siteFooter } from './screens';
@@ -36,6 +32,8 @@ export interface AppHooks {
   variant: 'main' | 'civet';
   /** 首页/设置页附加的设备面板（增强模式） */
   renderDevicePanel?: () => HTMLElement;
+  /** 首页标语覆盖（增强模式的文案由其入口提供，通用代码与小红书小工具包内不含这些文字） */
+  titleTag?: { tag: string; foot: string; notice: string; noticeUrl: string };
   /** 覆盖判定窗口（增强模式用传感器标定结果） */
   windowsFor?: (settings: Settings) => JudgeWindows;
   /** 打谱入口（阶段 4 注入） */
@@ -78,6 +76,8 @@ export class App {
   private loadingSeq = 0;
   /** 自定义歌曲解码后的缓冲缓存（按 song.id），再次进入无需重复解码 */
   private readonly decoded = new Map<string, AudioBuffer>();
+  /** 存储不可用时只提醒一次，避免拖动滑杆时反复弹提示 */
+  private storageWarned = false;
   private demoWarm = false;
   /** 当前进行中的对局（测试与设备面板读取状态用） */
   activeSession: GameSession | null = null;
@@ -211,10 +211,25 @@ export class App {
     window.scrollTo(0, 0);
   }
 
-  async saveSettings(patch: Partial<Settings>): Promise<void> {
-    this.settings = { ...this.settings, ...patch, civet: { ...this.settings.civet, ...(patch.civet ?? {}) } };
+  async saveSettings(patch: Partial<Settings>): Promise<boolean> {
+    this.settings = { ...this.settings, ...patch };
     this.audio.setVolume(this.settings.volume);
-    await db.saveSettings(this.settings);
+    return this.persist(() => db.saveSettings(this.settings));
+  }
+
+  /** 统一处理写入失败：存储不可用时提示一次，不伪装成已保存 */
+  private async persist(write: () => Promise<boolean>): Promise<boolean> {
+    let ok = false;
+    try {
+      ok = await write();
+    } catch {
+      ok = false;
+    }
+    if (!ok && !this.storageWarned) {
+      this.storageWarned = true;
+      toast('未能保存：当前环境的本地存储不可用，本次修改只在本次使用内生效', 4000);
+    }
+    return ok;
   }
 
   // ---------------- 首页 / 选歌 / 设置 ----------------
@@ -267,7 +282,7 @@ export class App {
         audio,
         createdAt: Date.now(),
       };
-      await db.saveSong(entry);
+      if (!(await this.persist(() => db.saveSong(entry)))) return;
       toast(json ? `已导入：${chart.meta.title}` : `已导入：${chart.meta.title}（占位谱面，可在「打谱」中编辑）`, 3600);
       await this.showSelect();
     } catch (e) {
@@ -275,72 +290,14 @@ export class App {
     }
   }
 
-  /**
-   * 从在线链接导入歌曲：fetch 音频（+可选谱面 JSON）→ 解码校验 → 存入本地 IndexedDB。
-   * 全程显示加载遮罩（可取消）；链接需要允许跨域（CORS）。
-   */
-  async importFromUrls(input: OnlineImportInput): Promise<void> {
-    if (this.loading) return;
-    let audioUrl: URL;
-    let chartUrl: URL | null = null;
-    try {
-      audioUrl = resolveImportUrl(input.audioUrl, '音频链接');
-      if (input.chartUrl?.trim()) chartUrl = resolveImportUrl(input.chartUrl, '谱面链接');
-    } catch (e) {
-      toast((e as Error).message);
-      return;
-    }
-    const task = this.beginLoading('正在导入在线歌曲', '正在下载音频…');
-    if (!task) return;
-    const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 60_000);
-    try {
-      const audioRes = await fetch(audioUrl.href, { mode: 'cors', credentials: 'omit', signal: controller.signal });
-      if (!audioRes.ok) throw new Error(`音频下载失败：HTTP ${audioRes.status}`);
-      const contentType = (audioRes.headers.get('content-type') ?? '').split(';')[0]!.trim().toLowerCase();
-      const typedAudio =
-        contentType.startsWith('audio/') || contentType === 'application/octet-stream' || contentType === 'video/ogg';
-      if (!typedAudio && /html|json|^text\//.test(contentType || '')) {
-        throw new Error(`链接返回的不是音频（Content-Type: ${contentType}），请填写音频文件的直链，而不是网页地址`);
-      }
-      const blob = await audioRes.blob();
-      if (!blob.size) throw new Error('音频链接返回了空内容');
-      if (blob.size > 80 * 1024 * 1024) throw new Error('音频文件超过 80MB，请换一个小一点的版本');
-      if (task.cancelled) return;
-      task.setDetail('正在解码并校验音频…');
-      const buffer = await this.audio.decode(blob);
-      if (task.cancelled) return;
-      let chart: Chart;
-      if (chartUrl) {
-        task.setDetail('正在下载谱面…');
-        const chartRes = await fetch(chartUrl.href, { mode: 'cors', credentials: 'omit', signal: controller.signal });
-        if (!chartRes.ok) throw new Error(`谱面下载失败：HTTP ${chartRes.status}`);
-        const text = await chartRes.text();
-        let raw: unknown;
-        try {
-          raw = JSON.parse(text);
-        } catch {
-          throw new Error('谱面链接返回的不是合法的 JSON');
-        }
-        chart = parseChart(raw);
-      } else {
-        const title = input.title?.trim() || titleFromUrl(audioUrl);
-        const fileName = audioUrl.pathname.split('/').filter(Boolean).pop();
-        chart = makePlaceholderChart(title, fileName);
-      }
-      if (task.cancelled) return;
-      const entry: SongEntry = { id: db.newSongId(), meta: chart.meta, chart, audio: blob, createdAt: Date.now() };
-      await db.saveSong(entry);
-      this.decoded.set(entry.id, buffer);
-      this.endLoading(task);
-      toast(chartUrl ? `已导入：${chart.meta.title}` : `已导入：${chart.meta.title}（占位谱面，可在「打谱」中编辑）`, 3600);
-      await this.showSelect();
-    } catch (e) {
-      this.endLoading(task);
-      if (!task.cancelled) toast(onlineImportErrorMessage(e), 4000);
-    } finally {
-      window.clearTimeout(timer);
-    }
+  /** 从在线链接导入歌曲。实现随平台切换：网页版联网下载；小工具内不可用（容器禁止网络请求） */
+  importFromUrls(input: OnlineImportInput): Promise<void> {
+    return runOnlineImport(this, input);
+  }
+
+  /** 平台层导入成功后复用已解码的音频，避免重复解码 */
+  cacheDecoded(songId: string, buffer: AudioBuffer): void {
+    this.decoded.set(songId, buffer);
   }
 
   exportChart(song: SongEntry): void {
@@ -373,9 +330,7 @@ export class App {
     if (song.audioUrl) {
       const cached = this.decoded.get(song.id);
       if (cached) return cached;
-      const res = await fetch(`${import.meta.env.BASE_URL}${song.audioUrl.replace(/^\/+/, '')}`);
-      if (!res.ok) throw new Error(`音频加载失败：HTTP ${res.status}`);
-      const decoded = await this.audio.decode(await res.blob());
+      const decoded = await this.audio.decode(await loadBuiltinAudio(song.audioUrl));
       this.decoded.set(song.id, decoded);
       return decoded;
     }
@@ -418,8 +373,8 @@ export class App {
     }
 
     const approach = speedToApproach(this.settings.speedLevel);
-    const canvas = h('canvas', { style: 'position:absolute;inset:0;width:100%;height:100%;touch-action:none' }) as HTMLCanvasElement;
-    const overlayHost = h('div', { style: 'position:absolute;inset:0;pointer-events:none' });
+    const canvas = h('canvas', { style: 'position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none' }) as HTMLCanvasElement;
+    const overlayHost = h('div', { style: 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none' });
     const pauseBtn = h('button', { class: 'pause-btn', onclick: () => pause() }, '暂停');
     const screen = h('div', { class: 'screen play-screen' }, canvas, pauseBtn, overlayHost);
     this.setScreen(screen, 'play');
@@ -594,15 +549,16 @@ export class App {
     if (!result.completed) return false;
     const prev = await db.getRecord(song.id);
     if (prev && result.score <= prev.score) return false;
-    await db.saveRecord(song.id, {
-      score: result.score,
-      accuracy: result.accuracy,
-      rank: result.rank,
-      maxCombo: result.maxCombo,
-      counts: result.counts,
-      updatedAt: Date.now(),
-    });
-    return true;
+    return this.persist(() =>
+      db.saveRecord(song.id, {
+        score: result.score,
+        accuracy: result.accuracy,
+        rank: result.rank,
+        maxCombo: result.maxCombo,
+        counts: result.counts,
+        updatedAt: Date.now(),
+      }),
+    );
   }
 
   showResult(song: SongEntry, result: GameResult, isNew: boolean): void {
@@ -679,7 +635,7 @@ export class App {
       helpEl,
       isNew ? h('div', { class: 'new-record' }, 'NEW RECORD') : null,
       !result.completed ? h('div', { class: 'hint' }, '中途退出，成绩未保存') : null,
-      h('div', { class: 'judge-rows' }, ...rows.flatMap((r) => r.nodes)),
+      h('div', { class: 'judge-rows' }, ...rows.reduce((all: HTMLElement[], r) => all.concat(r.nodes), [])),
       h('div', { class: 'inline' }, h('button', { class: 'primary', onclick: retry }, '再来一局'), h('button', { onclick: back }, '返回选歌')),
       siteFooter(),
     );

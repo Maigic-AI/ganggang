@@ -108,18 +108,6 @@ export function serializeChart(chart: Chart): string {
   return JSON.stringify(chart, null, 2);
 }
 
-export function downloadText(filename: string, text: string, mime = 'application/json'): void {
-  const blob = new Blob([text], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 /** 根据文件名猜一个安全的谱面文件名 */
 export function chartFileName(title: string): string {
   const safe = title.replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '') || 'chart';

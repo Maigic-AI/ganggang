@@ -1,6 +1,7 @@
 # 依赖 / 构建产物 / 缓存
 node_modules/
 dist/
+dist-minitool/
 .vite/
 *.tsbuildinfo
 
@@ -25,5 +26,10 @@ docs/internal/
 .DS_Store
 Thumbs.db
 
-# 宣传片制作工程、录屏素材与发布文档（本地私有，不随公开仓库发布）
+# 宣传片制作工程、录屏素材与发布文档
 promo/
+
+# 小红书小工具相关
+.skill/
+.dsh/skills/
+dist-xhs/

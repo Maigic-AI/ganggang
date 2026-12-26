@@ -1,29 +1,32 @@
 import { speedToApproach, type JudgeProfile, type PadSkinId, type RecordEntry, type SongEntry } from '../core/types';
 import { AUDIO_OFFSET_LIMIT_MS } from '../core/keyCalibration';
 import { PAD_SKIN_OPTIONS } from '../render/pads';
+import { IS_MINITOOL } from '../platform/env';
 import * as db from '../storage/db';
 import type { App } from './app';
 import { clear, h, toast, type Child } from './dom';
 import { menuNav } from './menu';
-
 import { buildLabel } from './version';
+
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 /** 全站统一的出品信息（少量、克制） */
 export function siteFooter(): HTMLElement {
+  // 小工具容器禁止打开外链 / 新窗口：只展示文字
+  const site: Child = IS_MINITOOL ? h('span', {}, 'maigic.top') : h('a', { href: 'https://maigic.top/', target: '_blank', rel: 'noreferrer' }, 'maigic.top');
   return h(
     'footer',
     { class: 'site-footer' },
     h('span', {}, '© 2026 麦极客 Maigic'),
     h('span', {}, ' · '),
-    h('a', { href: 'https://maigic.top/', target: '_blank', rel: 'noreferrer' }, 'maigic.top'),
+    site,
   );
 }
 
 // ---------------- 标题画面 ----------------
 
 export function renderHome(app: App): HTMLElement {
-  const civet = app.hooks.variant === 'civet';
+  const ext = IS_MINITOOL ? undefined : app.hooks.titleTag;
   const play = () => void app.showSelect();
   const settings = () => app.showSettings();
   const menu = h(
@@ -35,21 +38,22 @@ export function renderHome(app: App): HTMLElement {
   const children: Child[] = [
     h('div', { class: 'title-logo' }, '肛肛好'),
     h('div', { class: 'title-sub' }, 'GANG BEAT'),
-    h('div', { class: 'title-tag' }, civet ? '灵猫增强模式 · 刚好一拍，肛肛好' : '刚好一拍，肛肛好'),
+    h('div', { class: 'title-tag' }, ext ? ext.tag : '刚好一拍，肛肛好'),
     menu,
-    h('div', { class: 'hint title-foot' }, civet ? '请先连接灵猫，或开启「模拟设备」' : '空格 / 点击画面收紧 · 长按保持'),
+    h('div', { class: 'hint title-foot' }, ext ? ext.foot : '空格 / 点击画面收紧 · 长按保持'),
   ];
   if (app.hooks.renderDevicePanel) {
     children.push(h('div', { style: 'width:min(480px,100%);margin-top:24px;text-align:left' }, app.hooks.renderDevicePanel()));
   }
-  if (civet) {
+  // 灵猫增强模式（网页版 /civet/）的安全说明与外部须知链接；小工具包内不进该分支
+  if (ext) {
     children.push(
       h(
         'div',
         { class: 'hint', style: 'margin-top:24px;font-size:12px;text-align:center' },
-        '本页面为增强模式：需 Chrome / Edge 浏览器与蓝牙。仅面向成年人；非 DG-LAB 官方产品，仅作设备兼容说明。',
+        ext.notice,
         h('br'),
-        h('a', { href: 'https://github.com/dungeonlab-open/dglab-bluetooth-protocol/blob/main/safety-notices/civet.md', target: '_blank', rel: 'noreferrer' }, '设备安全须知（DG-LAB 官方）'),
+        h('a', { href: ext.noticeUrl, target: '_blank', rel: 'noreferrer' }, '设备安全须知（DG-LAB 官方）'),
       ),
     );
   }
@@ -119,7 +123,8 @@ export async function renderSelect(app: App, songs: SongEntry[]): Promise<HTMLEl
       h(
         'div',
         { class: 'inline' },
-        h('button', { class: 'sm primary', onclick: () => openImportDialog(app) }, '＋ 导入歌曲'),
+        // 小工具容器只能选图片 / 视频、也不能联网：不提供歌曲导入入口
+        IS_MINITOOL ? null : h('button', { class: 'sm primary', onclick: () => openImportDialog(app) }, '＋ 导入歌曲'),
         h('button', { class: 'sm', onclick: back }, '返回'),
       ),
     ),
@@ -251,7 +256,7 @@ function openImportDialog(app: App): void {
         h('summary', { class: 'hint' }, '谱面链接 / 曲名（可选）'),
         h('div', { class: 'online-fields', style: 'margin-top:8px' }, urlChart, urlTitle),
       ),
-      h('div', { class: 'dialog-menu', style: 'flex-direction:row;justify-content:center' }, h('button', { class: 'sm', onclick: close }, '关闭')),
+      h('div', { class: 'dialog-actions' }, h('button', { class: 'sm', onclick: close }, '关闭')),
     ),
   );
 
@@ -411,10 +416,10 @@ export function renderSettings(app: App): HTMLElement {
     app.hooks.renderDevicePanel ? h('div', { style: 'height:16px' }) : null,
     app.hooks.renderDevicePanel ? app.hooks.renderDevicePanel() : null,
     calibPanel,
+    // 版本信息：版本号 · commit · 构建时间
+    h('div', { class: 'hint', style: 'margin-top:20px;text-align:center;font-size:12px;word-break:break-all', 'data-build': '' }, buildLabel()),
     siteFooter(),
   );
   menuNav(el, { onBack: back });
   return el;
 }
-    // 版本信息：版本号 · commit · 构建时间
-    h('div', { class: 'hint', style: 'margin-top:20px;text-align:center;font-size:12px;word-break:break-all', 'data-build': '' }, buildLabel()),

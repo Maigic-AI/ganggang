@@ -18,7 +18,21 @@
     <link rel="stylesheet" href="/styles/screens.css" />
   </head>
   <body>
-    <div id="app"></div>
+    <!-- 静态首屏：JS 执行前即可看到标题与布局；app.init() 成功后由真实首页整体替换，失败时保留并更新 #boot-status -->
+    <div id="app">
+      <div class="screen center boot-shell" aria-busy="true">
+        <div class="title-logo">肛肛好</div>
+        <div class="title-sub">GANG BEAT</div>
+        <div class="title-tag">刚好一拍，肛肛好</div>
+        <div class="menu">
+          <button class="primary" type="button" disabled>开始游戏</button>
+          <button type="button" disabled>设置</button>
+        </div>
+        <div class="hint title-foot">空格 / 点击画面收紧 · 长按保持</div>
+        <p id="boot-status" class="hint" role="status" style="margin-top:16px">正在准备…若长时间未就绪，请刷新页面或重新打开。</p>
+        <footer class="site-footer">© 2026 麦极客 Maigic · maigic.top</footer>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
