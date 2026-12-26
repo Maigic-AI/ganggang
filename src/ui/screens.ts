@@ -6,6 +6,7 @@ import type { App } from './app';
 import { clear, h, toast, type Child } from './dom';
 import { menuNav } from './menu';
 
+import { buildLabel } from './version';
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
 /** 全站统一的出品信息（少量、克制） */
@@ -415,3 +416,5 @@ export function renderSettings(app: App): HTMLElement {
   menuNav(el, { onBack: back });
   return el;
 }
+    // 版本信息：版本号 · commit · 构建时间
+    h('div', { class: 'hint', style: 'margin-top:20px;text-align:center;font-size:12px;word-break:break-all', 'data-build': '' }, buildLabel()),

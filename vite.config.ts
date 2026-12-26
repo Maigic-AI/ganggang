@@ -1,7 +1,9 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { buildInfoDefines } from './scripts/build-info.mjs';
 
 export default defineConfig({
+  define: buildInfoDefines(fileURLToPath(new URL('.', import.meta.url))),
   build: {
     rollupOptions: {
       input: {
