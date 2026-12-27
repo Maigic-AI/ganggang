@@ -29,6 +29,8 @@ import { clear, h, toast } from './dom';
 import { renderHome, renderSelect, renderSettings, siteFooter } from './screens';
 
 export interface AppHooks {
+  observePlay?: (session: GameSession, record: boolean) => () => void;
+  resultHint?: () => string;
   variant: 'main' | 'civet';
   /** 首页/设置页附加的设备面板（增强模式） */
   renderDevicePanel?: () => HTMLElement;
@@ -43,6 +45,9 @@ export interface AppHooks {
 }
 
 export interface PlayOptions {
+  buffer?: AudioBuffer;
+  /** 每次开局独立订阅，退出、重开和结算时清理。 */
+  observe?: (session: GameSession) => () => void;
   /** 完整打完后是否写入本地记录 */
   record: boolean;
   /** 自定义退出行为（打谱试玩返回编辑器） */
@@ -364,7 +369,7 @@ export class App {
       await this.audio.ensureRunning();
       if (task.cancelled) return;
       task.setDetail(song.audioUrl ? '正在加载音频…' : song.builtin || song.demoAudio ? '正在合成音频…' : '正在解码音频…');
-      buffer = await this.loadBuffer(song);
+      buffer = options.buffer ?? await this.loadBuffer(song);
       if (task.cancelled) return;
     } catch (e) {
       this.endLoading(task);
@@ -388,6 +393,8 @@ export class App {
     const judge = new Judge(chart.notes, { windows: this.judgeWindows(), missGraceSec: this.provider.lateGraceSec ?? 0 });
     const session = new GameSession({ audio: this.audio, clock, judge, provider: this.provider, buffer, chart });
     this.activeSession = session;
+    const stopPlay = this.hooks.observePlay?.(session, options.record);
+    const stopObserving = options.observe?.(session);
 
     let alive = true;
     let rafFrame = 0;
@@ -402,6 +409,8 @@ export class App {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibility);
+      stopObserving?.();
+      stopPlay?.();
       session.dispose();
       this.activeClock = null;
       this.activeSession = null;
@@ -587,13 +596,15 @@ export class App {
     const tm = result.timing;
     const totalSamples = tm.count + tm.ghostCount;
     const timingChildren: HTMLElement[] = [];
+    const hint = this.hooks.resultHint?.();
+    if (hint) timingChildren.push(h('div', {}, hint));
     if (tm.count > 0 && tm.avgMs !== null) {
       timingChildren.push(h('div', {}, `命中 ${tm.count} 次 · 平均${fmtDelta(tm.avgMs)}`));
     }
     if (tm.ghostCount > 0) {
       timingChildren.push(h('div', {}, `判定窗外按键 ${tm.ghostCount} 次${tm.combinedMs !== null ? ` · 合计平均${fmtDelta(tm.combinedMs)}` : ''}`));
     }
-    if (tm.combinedMs !== null && totalSamples >= 4 && Math.abs(tm.combinedMs) >= 20) {
+    if (this.hooks.variant !== 'civet' && tm.combinedMs !== null && totalSamples >= 4 && Math.abs(tm.combinedMs) >= 20) {
       const next = Math.max(-500, Math.min(500, Math.round(this.settings.audioOffsetMs + tm.combinedMs)));
       if (next !== this.settings.audioOffsetMs) {
         const applyBtn = h(

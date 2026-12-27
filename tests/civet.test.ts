@@ -32,11 +32,11 @@ describe('协议常量与包构造', () => {
     expect(buildStopReport()[2]).toBe(0x00);
   });
 
-  it('0x66 归零：13 字节，末尾 00 02 00', () => {
+  it('0x66 归零：13 字节，与官方示例 66000000000000000000000002 一致', () => {
     const p = buildTare();
     expect(p).toHaveLength(13);
     expect(p[0]).toBe(CMD_TARE);
-    expect([...p.slice(10)]).toEqual([0x00, 0x02, 0x00]);
+    expect([...p].map((b) => b.toString(16).padStart(2, '0')).join('')).toBe('66000000000000000000000002');
   });
 });
 
@@ -141,6 +141,34 @@ describe('PressurePipeline', () => {
     const s = run(p, 1, () => 3, 200);
     expect(s[0]!.base).toBe(3);
     expect(s.at(-1)!.p).toBe(0);
+  });
+
+  it('慢基线漂移不会抬高差分噪声估计（标定阈值用 stepSigma）', () => {
+    const p = new PressurePipeline({ ...DEFAULT_PARAMS });
+    // 0.1 kPa/s 的预热漂移 + 0.02 kPa 抖动
+    run(p, 10, (t) => t * 0.1 + Math.sin(t * 80) * 0.02);
+    expect(p.noiseSigmaKpa).toBeGreaterThan(0.1); // 相对基线的方差会把漂移算进去
+    expect(p.stepSigmaKpa).toBeLessThan(0.05); // 差分估计不受影响
+  });
+
+  it('阶跃（归零 / 重新佩戴）后不会卡死：连续伪迹触发重新同步，且不伪造收缩', () => {
+    const p = new PressurePipeline({ ...DEFAULT_PARAMS });
+    // 先静息在 8 kPa，然后设备归零：读数瞬间到 0，再静息 2 s，随后正常收缩 5 kPa
+    const env = (t: number) => {
+      if (t < 1) return 8;
+      if (t < 3) return 0;
+      if (t < 3.3) return ((t - 3) / 0.3) * 5;
+      if (t < 4.3) return 5;
+      if (t < 4.6) return 5 * (1 - (t - 4.3) / 0.3);
+      return 0;
+    };
+    const s = run(p, 5.5, env);
+    // 旧实现会永久把 raw 当伪迹拒绝；现在最多 artifactResync 帧后跟上
+    expect(s.filter((x) => x.artifact).length).toBeLessThanOrEqual(DEFAULT_PARAMS.artifactResync - 1);
+    expect(s.at(-1)!.raw).toBe(0);
+    expect(Math.abs(s.at(-1)!.p)).toBeLessThan(0.05);
+    const events = s.filter((x) => x.event).map((x) => x.event!.type);
+    expect(events).toEqual(['contract', 'release']);
   });
 });
 

@@ -21,6 +21,8 @@ export interface PipelineParams {
   /** 伪迹阈 = max(artifactSigma × σ_noise, artifactMinRatio × ref)：单步跳变超过一次收缩峰值才算伪迹 */
   artifactSigma: number;
   artifactMinRatio: number;
+  /** 连续多少个样本被判为伪迹后视为"真实阶跃"（归零、重新佩戴）并重新同步基线 */
+  artifactResync: number;
 }
 
 export const DEFAULT_PARAMS: PipelineParams = {
@@ -32,6 +34,7 @@ export const DEFAULT_PARAMS: PipelineParams = {
   minDwell: 2,
   artifactSigma: 8,
   artifactMinRatio: 1.0,
+  artifactResync: 3,
 };
 
 export interface PipelineEvent {
@@ -42,6 +45,8 @@ export interface PipelineEvent {
 }
 
 export interface Sample {
+  thresholdKpa?: number;
+  offsetMs?: number;
   t: number;
   raw: number;
   y: number;
@@ -75,7 +80,12 @@ export class PressurePipeline {
   private nMean = 0;
   private nVar = 0;
   private nCount = 0;
+  /** 相邻样本差分噪声估计：不受基线慢漂移影响 */
+  private stepVarSum = 0;
+  private stepCount = 0;
+  private prevY = 0;
   private last: Sample | null = null;
+  private artStreak = 0;
 
   constructor(public params: PipelineParams) {}
 
@@ -90,6 +100,11 @@ export class PressurePipeline {
   /** 静息噪声 σ（kPa）；样本不足时为 0 */
   get noiseSigmaKpa(): number {
     return this.nCount >= 10 ? Math.sqrt(this.nVar / this.nCount) : 0;
+  }
+
+  /** 采样间抖动 σ（kPa，由相邻差分估计，÷√2）；样本不足时为 0。用于触发阈，不会被慢漂移抬高 */
+  get stepSigmaKpa(): number {
+    return this.stepCount >= 10 ? Math.sqrt(this.stepVarSum / this.stepCount / 2) : 0;
   }
 
   get current(): Sample | null {
@@ -115,6 +130,8 @@ export class PressurePipeline {
     this.nMean = 0;
     this.nVar = 0;
     this.nCount = 0;
+    this.stepVarSum = 0;
+    this.stepCount = 0;
   }
 
   push(t: number, raw: number): Sample {
@@ -136,8 +153,23 @@ export class PressurePipeline {
     let x = raw;
     let artifact = false;
     if (Math.abs(raw - this.y) > threshold) {
-      x = this.y;
-      artifact = true;
+      this.artStreak++;
+      if (this.artStreak < this.params.artifactResync) {
+        // 单点尖峰：保持上一帧滤波值
+        x = this.y;
+        artifact = true;
+      } else {
+        // 连续多帧都"跳变"＝信号真的换了水平（归零 / 重新佩戴）：
+        // 直接跟上，并把基线平移同样的量，避免卡死或伪造一次收缩
+        const step = raw - this.y;
+        this.y = raw;
+        this.base += step;
+        this.prevP = this.p;
+        x = raw;
+        this.artStreak = 0;
+      }
+    } else {
+      this.artStreak = 0;
     }
 
     // 一阶低通
@@ -151,7 +183,11 @@ export class PressurePipeline {
       const dn = d - this.nMean;
       this.nMean += dn / this.nCount;
       this.nVar += dn * (d - this.nMean);
+      const dy = this.y - this.prevY;
+      this.stepVarSum += dy * dy;
+      this.stepCount++;
     }
+    this.prevY = this.y;
 
     this.p = this.params.refKpa > 0 ? (this.y - this.base) / this.params.refKpa : 0;
 

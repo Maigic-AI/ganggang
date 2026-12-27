@@ -12,12 +12,20 @@ function median(values: number[]): number {
   return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
 
-/** 等待一次完整的收缩：返回收缩期间 ΔkPa 峰值；超时返回 null */
-function waitForContractionPeak(provider: CivetProvider, timeoutMs: number): Promise<number | null> {
+/**
+ * 等待一次完整的收缩：返回收缩期间 ΔkPa 峰值；超时返回 null。
+ * 直接看 ΔkPa 的升降，不依赖状态机 —— 状态机触发又依赖 θ_hi × ref，而 ref 正是这里要测的。
+ */
+function waitForContractionPeak(provider: CivetProvider, timeoutMs: number, onTick: (msg: string) => void): Promise<number | null> {
   return new Promise((resolve) => {
     let peak = 0;
     let inContraction = false;
+    let peakAt = 0;
     let done = false;
+    // 噪声阈用采样间抖动（差分）估计，不被基线慢漂移抬高；夹在 0.12~0.6 kPa，
+    // 峰值 1 kPa 左右的收缩也能触发。进入后要回落到阈的一半以下才算结束。
+    const thr = () => Math.min(0.6, Math.max(0.12, 6 * provider.pipeline.stepSigmaKpa));
+    let seen = 0;
     const finish = (v: number | null) => {
       if (done) return;
       done = true;
@@ -26,10 +34,20 @@ function waitForContractionPeak(provider: CivetProvider, timeoutMs: number): Pro
       resolve(v);
     };
     const off = provider.onSample((s) => {
-      if (s.contracted) {
-        inContraction = true;
-        peak = Math.max(peak, s.deltaKpa);
-      } else if (inContraction && s.event?.type === 'release') {
+      const d = s.deltaKpa;
+      if (++seen % 5 === 0) onTick(inContraction ? `保持住…峰值 ${peak.toFixed(2)} kPa` : `当前 Δ ${d.toFixed(2)} kPa（超过 ${thr().toFixed(2)} 开始计数）`);
+      if (!inContraction) {
+        if (d > thr()) {
+          inContraction = true;
+          peak = d;
+          peakAt = s.t;
+        }
+        return;
+      }
+      if (d > peak) {
+        peak = d;
+        peakAt = s.t;
+      } else if (d < Math.max(thr() * 0.5, peak * 0.3) || s.t - peakAt > 1.5) {
         finish(peak);
       }
     });
@@ -40,11 +58,11 @@ function waitForContractionPeak(provider: CivetProvider, timeoutMs: number): Pro
 /** 力度标定：3 次"最大舒适收缩"的峰值中位数 → ref（kPa） */
 export async function calibrateRef(provider: CivetProvider, onStage: (msg: string) => void, reps = 3): Promise<number> {
   provider.resetBaseline();
-  await sleep(300);
+  // 先收集 ≥1 s 静息样本，让噪声 σ 有估计值
+  await sleep(1200);
   const peaks: number[] = [];
   for (let i = 0; i < reps; i++) {
-    onStage(`第 ${i + 1} / ${reps} 次：请舒适地收缩到最大、保持约 1 秒，然后放松`);
-    const peak = await waitForContractionPeak(provider, 20_000);
+    const peak = await waitForContractionPeak(provider, 20_000, (m) => onStage(`第 ${i + 1} / ${reps} 次：${m}。收缩到最大、保持约 1 秒，然后放松`));
     if (peak === null || peak <= 0.2) throw new Error('标定超时：没有检测到有效收缩');
     peaks.push(peak);
     onStage(`第 ${i + 1} 次峰值 ${peak.toFixed(2)} kPa`);
@@ -115,9 +133,9 @@ export function windowsFromSigma(sigmaMs: number): JudgeWindows {
 }
 
 export function exportSamplesCsv(samples: Sample[], filename = 'civet-samples.csv'): void {
-  const head = 't_perf_s,raw_kpa,filtered_kpa,baseline_kpa,delta_kpa,p,state,contracted,artifact,event,event_t_s';
+  const head = 't_perf_s,raw_kpa,filtered_kpa,baseline_kpa,delta_kpa,p,state,contracted,artifact,event,event_t_s,auto_threshold_kpa,offset_ms';
   const lines = samples.map((s) =>
-    [s.t.toFixed(4), s.raw.toFixed(3), s.y.toFixed(3), s.base.toFixed(3), s.deltaKpa.toFixed(3), s.p.toFixed(3), s.state, Number(s.contracted), Number(s.artifact), s.event?.type ?? '', s.event ? s.event.t.toFixed(4) : ''].join(','),
+    [s.t.toFixed(4), s.raw.toFixed(3), s.y.toFixed(3), s.base.toFixed(3), s.deltaKpa.toFixed(3), s.p.toFixed(3), s.state, Number(s.contracted), Number(s.artifact), s.event?.type ?? '', s.event ? s.event.t.toFixed(4) : '', s.thresholdKpa ?? '', s.offsetMs ?? ''].join(','),
   );
   downloadText(filename, [head, ...lines].join('\n'), 'text/csv');
 }

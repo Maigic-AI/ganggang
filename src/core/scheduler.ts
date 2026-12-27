@@ -41,6 +41,8 @@ export interface SessionDeps {
  * 不碰 DOM；由 UI 层用 rAF 调用 update() 并渲染 view()。
  */
 export class GameSession {
+  onPressHit?: (hit: Hit) => void;
+  onPause?: () => void;
   readonly judge: Judge;
   private readonly deps: SessionDeps;
   private readonly duration: number;
@@ -67,6 +69,7 @@ export class GameSession {
     if (e.p !== undefined) this.lastP = e.p;
     const hit = e.type === 'press' ? this.judge.onPress(e.tSong) : this.judge.onRelease(e.tSong);
     if (hit) {
+      if (e.type === 'press') this.onPressHit?.(hit);
       this.deps.audio.hitSfx(hit.grade);
       this.pendingHits.push(hit);
     } else if (e.type === 'press' && this.judge.lastGhostDeltaMs !== null) {
@@ -96,6 +99,7 @@ export class GameSession {
   pause(): number {
     if (this.paused) return this.pausedAt;
     this.pausedAt = this.deps.clock.stop();
+    this.onPause?.();
     this.deps.audio.stop();
     this.paused = true;
     return this.pausedAt;

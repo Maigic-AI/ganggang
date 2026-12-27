@@ -31,5 +31,6 @@ export function buildStopReport(color = 0x02): Uint8Array<ArrayBuffer> {
 }
 
 export function buildTare(): Uint8Array<ArrayBuffer> {
-  return Uint8Array.from([CMD_TARE, ...new Array(9).fill(0), 0x00, 0x02, 0x00]);
+  // 官方：0x66000000000000000000000002 —— 66 + 9×00 + 方向 00 + "0002"
+  return Uint8Array.from([CMD_TARE, ...new Array(9).fill(0), 0x00, 0x00, 0x02]);
 }

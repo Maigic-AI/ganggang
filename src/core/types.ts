@@ -110,6 +110,9 @@ export interface RecordEntry {
 }
 
 export interface CivetSettings {
+  /** 当前阈值及测试谱锚点。只保存统计量，不保存原始波形。 */
+  personal?: { threshold: number; trialKpa: number; trialOffsetMs: number; updates: number };
+  manual?: boolean;
   sensorOffsetMs: number;
   sigmaMs: number;
   ref: number;

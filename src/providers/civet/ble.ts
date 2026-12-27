@@ -83,7 +83,9 @@ export class CivetBle {
 
   private async write(bytes: Uint8Array<ArrayBuffer>): Promise<void> {
     if (!this.writeChar || !this.isConnected) throw new Error('设备未连接');
-    await this.writeChar.writeValueWithoutResponse(bytes);
+    // 文档标注该特征为 Write（带响应）；按实际属性选择，避免固件拒绝无响应写
+    if (this.writeChar.properties?.writeWithoutResponse) await this.writeChar.writeValueWithoutResponse(bytes);
+    else await this.writeChar.writeValueWithResponse(bytes);
   }
 
   async stopReport(): Promise<void> {

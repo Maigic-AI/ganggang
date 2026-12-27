@@ -63,9 +63,26 @@ function boot(): void {
   let app: App;
   const provider = new CivetProvider(() => app.songTimeNow());
   let panel: HTMLElement | null = null;
+  let adjustments = 0;
 
   app = new App(root, provider, {
     variant: 'civet',
+    observePlay: (session, record) => {
+      adjustments = 0;
+      const before = app.settings.civet?.personal?.updates ?? 0;
+      return provider.observePlay(session, record, civet => {
+        adjustments = (civet.personal?.updates ?? 0) - before;
+        void app.saveSettings({ civet });
+      });
+    },
+    resultHint: () => {
+      const c = provider.activeSettings;
+      if (provider.usingSim) return '模拟设备 · 未修改个人判定';
+      if (c.manual) return '手动模式 · 未启用自动微调';
+      if (!c.personal) return '可在首页完成一次测试谱，启用个人判定。';
+      if (provider.wasInterrupted) return '本局有暂停或信号中断，已保留开局配置。';
+      return `本局微调 ${adjustments} 次 · 升降 ${c.personal.threshold.toFixed(2)} kPa · 补偿 ${c.sensorOffsetMs} ms`;
+    },
     openEditor,
     renderDevicePanel: () => (panel ??= renderDevicePanel(app, provider)),
     titleTag: {
@@ -76,7 +93,7 @@ function boot(): void {
     },
     windowsFor: (s) => (s.civet ?? CIVET_SETTINGS_DEFAULT).windowsMs,
     denyPlay: () =>
-      provider.status === 'connected' || provider.status === 'simulated' || provider.status === 'stale'
+      provider.status === 'connected' || provider.status === 'simulated'
         ? null
         : '灵猫未连接：请先在首页连接设备，或开启「模拟设备」后再开始游戏',
   });
@@ -89,7 +106,12 @@ function boot(): void {
 
   void app.init().then(async () => {
     // 增强模式才把灵猫参数写入设置；普通版与小工具版的设置里不带这些字段
-    if (!app.settings.civet) await app.saveSettings({ civet: CIVET_SETTINGS_DEFAULT });
+    // 旧滤波管线的补偿与新识别时刻不同，不直接带入自动模式。
+    const old = app.settings.civet;
+    if (!old || (!old.personal && old.manual === undefined)) {
+      await app.saveSettings({ civet: { ...CIVET_SETTINGS_DEFAULT, ...old, sensorOffsetMs: 0, sigmaMs: 0,
+        windowsMs: CIVET_SETTINGS_DEFAULT.windowsMs, manual: false } });
+    }
     provider.applySettings(app.settings.civet ?? CIVET_SETTINGS_DEFAULT);
   });
 
