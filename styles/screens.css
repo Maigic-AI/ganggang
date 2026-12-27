@@ -494,6 +494,21 @@
   margin-left: 12px;
 }
 
+.practice-cue {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  bottom: calc(14px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  max-width: calc(100% - 112px);
+  padding: 8px 12px;
+  color: var(--accent);
+  background: var(--bg-2);
+  border: var(--px) solid var(--outline);
+  pointer-events: none;
+  font-size: 16px;
+}
+.practice-cue:empty { display: none; }
+
 .pause-btn {
   position: absolute;
   right: 14px;

@@ -1,0 +1,70 @@
+{
+  "format": "gangchart",
+  "version": 1,
+  "meta": {
+    "title": "潮汐小憩",
+    "artist": "GangGang",
+    "charter": "GangGang",
+    "bpm": 80,
+    "offset": 0,
+    "audio": "tide.mp3"
+  },
+  "notes": [
+    {
+      "type": "hold",
+      "t": 6,
+      "d": 2.25
+    },
+    {
+      "type": "hold",
+      "t": 18,
+      "d": 2.25
+    },
+    {
+      "type": "hold",
+      "t": 30,
+      "d": 3
+    },
+    {
+      "type": "hold",
+      "t": 42,
+      "d": 3
+    },
+    {
+      "type": "hold",
+      "t": 54,
+      "d": 3
+    },
+    {
+      "type": "hold",
+      "t": 66,
+      "d": 3
+    },
+    {
+      "type": "hold",
+      "t": 78,
+      "d": 2.25
+    },
+    {
+      "type": "hold",
+      "t": 90,
+      "d": 2.25
+    },
+    {
+      "type": "tap",
+      "t": 102
+    },
+    {
+      "type": "tap",
+      "t": 105
+    },
+    {
+      "type": "tap",
+      "t": 108
+    },
+    {
+      "type": "tap",
+      "t": 111
+    }
+  ]
+}

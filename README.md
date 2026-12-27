@@ -14,10 +14,18 @@
 - 音符落到判定线时按 `空格` / `点击画面` / `触摸屏幕`（也支持 `J` / `F`）——收紧；长按 = 保持。
 - 判定台皮肤可在「设置 → 判定台外观」切换：**花朵**（开放 → 按下合拢成花苞）或 **双腿**（外八站立 → 大腿贴合、小腿外张）。
 - 支持长按（hold）、判定等级、最大连击、本地最佳成绩、按键时机诊断（早/晚 xx ms）与**按键延迟校准**。
-- 内置曲目：演示曲《刚好一拍》；圣诞默认曲《铃儿响叮当 · Jingle Bells》（120 BPM，50 音符）。
+- 内置曲目包括舒缓练习《潮汐小憩》、演示曲《刚好一拍》和《铃儿响叮当 · Jingle Bells》。
 - 支持打谱编辑器：**跟拍录入**（边听边按，按下/抬起自动生成 tap / hold）、1/8·1/4 吸附与不吸附、裁短 hold、覆盖/跳过冲突、清空重录、试玩、导出 JSON。
 - 自定义歌曲：统一的「＋ 导入歌曲」对话框，可上传本地音频（谱面 JSON 可选）或粘贴在线音频直链导入；只给音频会自动生成占位谱面。在线链接需要对方站点允许跨域（CORS）。
 - 增强模式（`/civet/`）：通过 Web Bluetooth 读取 DG-LAB 灵猫（Civet）气压传感器，也提供模拟设备。仅面向成年人，非 DG-LAB 官方产品。
+
+## 潮汐小憩
+
+80 BPM，1 分 54 秒。前奏 6 秒后，跟随持续主音长按 2.25～3 秒，主音收束时松开。每个长按后有 9～9.75 秒空拍，最后 4 个短音每隔 3 秒轻按一次。伴奏与休息段的旋律不需要跟按。
+
+练习参考 [NIDDK 的收紧、保持和充分放松建议](https://www.niddk.nih.gov/health-information/urologic-diseases/kegel-exercises) 和 [NHS 的长短收缩说明](https://www.nth.nhs.uk/resources/pelvic-floor-exercises-for-men/)。具体时值是游戏设计，不能代替个人训练计划。保持自然呼吸，不适请停止。
+
+用 Node 和 FFmpeg 运行 `node scripts/make-tide.mjs` 可从同一份编曲生成原创音频、内置谱面和可导入的 `public/audio/tide.gangchart.json`。
 
 ## 灵猫自动判定
 
@@ -45,14 +53,14 @@ npm run preview    # 本地预览构建产物
 ```
 src/
   core/        时钟、判定、会话调度、校准、在线导入解析、类型
-  content/     内置演示曲（Web Audio 合成）、圣诞曲谱面、默认素材
+  content/     内置演示曲（Web Audio 合成）、练习曲与圣诞曲谱面
   editor/      打谱编辑器、网格、实录冲突合并
   providers/   键盘 / 触摸输入；civet/ 灵猫 BLE + 气压管线
   render/      Canvas 渲染、主题、粒子、分数飘字、判定台皮肤（pads/）
   ui/          首页 / 选歌 / 设置 / 结果 / 加载遮罩 / 设备面板
   civet/       灵猫增强模式入口
 public/
-  audio/       jingle-bells.mp3（圣诞默认曲音频）与示例谱面
+  audio/       练习曲与圣诞曲的 MP3 和示例谱面
   fonts/       Fusion Pixel 像素字体与许可证
 scripts/       make-christmas-song.mjs（重新生成圣诞曲音频+谱面）
 tests/         vitest 单测

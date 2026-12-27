@@ -7,6 +7,7 @@ import type { App } from './app';
 import { clear, h, toast, type Child } from './dom';
 import { menuNav } from './menu';
 import { buildLabel } from './version';
+import { TIDE_SECONDS, TIDE_SONG } from '../content/tide';
 
 const fmtTime = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
@@ -73,7 +74,9 @@ export async function renderSelect(app: App, songs: SongEntry[]): Promise<HTMLEl
   songs.forEach((song, i) => {
     const rec: RecordEntry | undefined = records[i];
     const holds = song.chart.notes.filter((n) => n.type === 'hold').length;
-    const sub = [song.meta.artist || '未知艺术家', `${song.chart.meta.bpm} BPM`, `${fmtTime(duration(song))}`, `${song.chart.notes.length} 个音符${holds ? `（含 ${holds} 个长音符）` : ''}`].join(' · ');
+    const sub = song === TIDE_SONG
+      ? `舒缓练习 · ${song.meta.bpm} BPM · ${fmtTime(TIDE_SECONDS)} · 8 长按 / 4 短按`
+      : [song.meta.artist || '未知艺术家', `${song.chart.meta.bpm} BPM`, `${fmtTime(duration(song))}`, `${song.chart.notes.length} 个音符${holds ? `（含 ${holds} 个长音符）` : ''}`].join(' · ');
     const open = () => app.openEditorFor(song);
     const play = () => void app.startPlay(song);
     const actions = h(
@@ -106,6 +109,7 @@ export async function renderSelect(app: App, songs: SongEntry[]): Promise<HTMLEl
           {},
           h('div', { class: 'title' }, song.meta.title, song.builtin ? h('span', { class: 'tag', style: 'margin-left:10px' }, '内置') : null),
           h('div', { class: 'sub' }, `${sub}${rec ? ` · 最佳 ${rec.score}` : ' · 未游玩'}`),
+          song === TIDE_SONG ? h('div', { class: 'sub' }, '长按 2.25～3 秒，放松至少 9 秒。短按间隔 3 秒。自然呼吸，不适请停止。') : null,
         ),
         actions,
       ),
@@ -408,14 +412,14 @@ export function renderSettings(app: App): HTMLElement {
       row('音频偏移（毫秒）', offset.input, offset.val, '按键整体偏晚就调大，偏早就调小。'),
       h('div', { class: 'row' }, h('label', {}, '下落速度', h('div', { class: 'hint' }, '音符从出现到判定台的时间')), speed.input, h('div', { class: 'value' }, speedVal)),
       row('音量', volume.input, volume.val),
-      app.hooks.variant === 'civet' ? null : row('判定窗口', profile, ''),
+      app.hooks.variant === 'main' ? row('判定窗口', profile, '') : null,
       row('判定台外观', padSkinSel, '', '下一局生效'),
       row('屏幕震动', toggle(s.shake, (v) => void save({ shake: v })), ''),
       row('界面音效', toggle(s.uiSfx, (v) => void save({ uiSfx: v })), ''),
     ),
     app.hooks.renderDevicePanel ? h('div', { style: 'height:16px' }) : null,
     app.hooks.renderDevicePanel ? app.hooks.renderDevicePanel() : null,
-    app.hooks.variant === 'civet' ? null : calibPanel,
+    app.hooks.variant === 'main' ? calibPanel : null,
     // 版本信息：版本号 · commit · 构建时间
     h('div', { class: 'hint', style: 'margin-top:20px;text-align:center;font-size:12px;word-break:break-all', 'data-build': '' }, buildLabel()),
     siteFooter(),

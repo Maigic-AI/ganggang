@@ -30,7 +30,7 @@ const zipPath = path.join(outRoot, `${pkgJson.name}-minitool-${pkgJson.version}.
 
 const ENTRY_HTML = 'index.html';
 const ENTRY_CSS = 'src/minitool.css';
-const ENTRY_AUDIO = 'public/audio/jingle-bells.mp3';
+const ENTRY_AUDIO = ['audio/jingle-bells.mp3', 'audio/tide.mp3'];
 /** 小工具版的入口 meta：去掉社交分享标签，描述按小工具实际功能书写 */
 const MINITOOL_DESCRIPTION = '肛肛好 GangGang —— 刚好一拍，肛肛好。麦极客 Maigic 出品的提肛节奏音游：跟着音乐收紧与放松，内置可编辑的打谱器。';
 const FONT_FILES = ['fonts/fusion-pixel-12px-zh_hans.woff2'];
@@ -73,8 +73,11 @@ const inlineAudioPlugin = {
   },
   load(id) {
     if (id !== '\0virtual:minitool-audio') return null;
-    const base64 = fs.readFileSync(path.join(root, ENTRY_AUDIO)).toString('base64');
-    return `export default ${JSON.stringify(`data:audio/mpeg;base64,${base64}`)};`;
+    const urls = Object.fromEntries(ENTRY_AUDIO.map(file => {
+      const base64 = fs.readFileSync(path.join(root, 'public', file)).toString('base64');
+      return [file, `data:audio/mpeg;base64,${base64}`];
+    }));
+    return `export default ${JSON.stringify(urls)};`;
   },
 };
 
@@ -378,9 +381,10 @@ const sizes = pkgFiles.map((f) => ({ f, size: sizeOf(f) }));
 const total = sizes.reduce((n, s) => n + s.size, 0);
 const textTotal = sizes.filter((s) => /\.(html|css|js|json)$/.test(s.f)).reduce((n, s) => n + s.size, 0);
 if (textTotal > 5 * MiB) fail('HTML/CSS/JS/JSON 解压后合计超过 5 MiB');
-const bigBase64 = appJs.match(/data:audio\/mpeg;base64,[A-Za-z0-9+/=]+/);
-if (bigBase64) {
-  const bytes = Buffer.from(bigBase64[0].split(',')[1], 'base64').length;
+const audioUrls = appJs.match(/data:audio\/mpeg;base64,[A-Za-z0-9+/=]+/g) ?? [];
+if (audioUrls.length !== ENTRY_AUDIO.length) fail('小工具内置音频数量不符');
+for (const url of audioUrls) {
+  const bytes = Buffer.from(url.split(',')[1], 'base64').length;
   if (bytes > MiB) fail('内联 Base64 解码后超过 1 MiB');
   notes.push(`内置音频以 base64 内联：解码后 ${(bytes / MiB).toFixed(2)} MiB（容器禁止 fetch，包内文件无法按字节读取，故内联）`);
 }

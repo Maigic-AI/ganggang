@@ -93,7 +93,7 @@ export interface SongEntry {
   /** 内置曲没有 Blob，音频由 content/demo 合成 */
   audio?: Blob;
   builtin?: boolean;
-  /** 音频来自站点静态资源（相对 BASE_URL 的路径）；目前用于内置圣诞曲及其派生谱面 */
+  /** 内置曲及其派生谱面的站内音频（相对 BASE_URL 的路径） */
   audioUrl?: string;
   /** 从内置曲派生出的谱面：音频复用内置合成曲 */
   demoAudio?: boolean;

@@ -1,5 +1,6 @@
 import { DEMO_SONG, renderDemoBuffer } from '../content/demo';
 import { CHRISTMAS_SONG } from '../content/christmas';
+import { TIDE_SONG, tideCue } from '../content/tide';
 import { AudioEngine, audioExtOk } from '../core/audio';
 import { chartDuration, chartFileName, parseChart, serializeChart } from '../core/chart';
 import { Clock } from '../core/clock';
@@ -246,7 +247,7 @@ export class App {
 
   async showSelect(): Promise<void> {
     if (this.loading) return;
-    const songs = [DEMO_SONG, CHRISTMAS_SONG, ...(await db.listSongs())];
+    const songs = [TIDE_SONG, DEMO_SONG, CHRISTMAS_SONG, ...(await db.listSongs())];
     const el = await renderSelect(this, songs);
     if (this.loading) return;
     this.setScreen(el, 'select');
@@ -381,7 +382,8 @@ export class App {
     const canvas = h('canvas', { style: 'position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none' }) as HTMLCanvasElement;
     const overlayHost = h('div', { style: 'position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none' });
     const pauseBtn = h('button', { class: 'pause-btn', onclick: () => pause() }, '暂停');
-    const screen = h('div', { class: 'screen play-screen' }, canvas, pauseBtn, overlayHost);
+    const cue = song === TIDE_SONG && chart === song.chart ? h('div', { class: 'practice-cue' }) : null;
+    const screen = h('div', { class: 'screen play-screen' }, canvas, cue, pauseBtn, overlayHost);
     this.setScreen(screen, 'play');
     this.endLoading(task);
 
@@ -391,7 +393,8 @@ export class App {
     const clock = new Clock(this.audio.ctx, this.settings.audioOffsetMs / 1000);
     this.activeClock = clock;
     const judge = new Judge(chart.notes, { windows: this.judgeWindows(), missGraceSec: this.provider.lateGraceSec ?? 0 });
-    const session = new GameSession({ audio: this.audio, clock, judge, provider: this.provider, buffer, chart });
+    const endPadSec = cue ? Math.max(1.5, buffer.duration - chartDuration(chart)) : undefined;
+    const session = new GameSession({ audio: this.audio, clock, judge, provider: this.provider, buffer, chart, endPadSec });
     this.activeSession = session;
     const stopPlay = this.hooks.observePlay?.(session, options.record);
     const stopObserving = options.observe?.(session);
@@ -513,7 +516,12 @@ export class App {
       const now = performance.now() / 1000;
       const hits = session.update();
       renderer.addHits(hits, now);
-      renderer.render(session.view(), approach, now);
+      const view = session.view();
+      if (cue) {
+        const text = session.isPaused ? '' : tideCue(view.tSong);
+        if (cue.textContent !== text) cue.textContent = text;
+      }
+      renderer.render(view, approach, now);
       if (session.finished) {
         void finish();
         return;
@@ -604,7 +612,7 @@ export class App {
     if (tm.ghostCount > 0) {
       timingChildren.push(h('div', {}, `判定窗外按键 ${tm.ghostCount} 次${tm.combinedMs !== null ? ` · 合计平均${fmtDelta(tm.combinedMs)}` : ''}`));
     }
-    if (this.hooks.variant !== 'civet' && tm.combinedMs !== null && totalSamples >= 4 && Math.abs(tm.combinedMs) >= 20) {
+    if (this.hooks.variant === 'main' && tm.combinedMs !== null && totalSamples >= 4 && Math.abs(tm.combinedMs) >= 20) {
       const next = Math.max(-500, Math.min(500, Math.round(this.settings.audioOffsetMs + tm.combinedMs)));
       if (next !== this.settings.audioOffsetMs) {
         const applyBtn = h(

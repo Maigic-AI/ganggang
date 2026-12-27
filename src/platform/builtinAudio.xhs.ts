@@ -3,12 +3,12 @@
  * 因此由构建脚本把内置音频以 data URL 形式内联进包内脚本，运行时在内存中还原为 Blob。
  * 音频只解码一次并复用。
  */
-import dataUrl from 'virtual:minitool-audio';
+import urls from 'virtual:minitool-audio';
 
 const MIME = 'audio/mpeg';
-let cached: Promise<Blob> | null = null;
+const cached = new Map<string, Blob>();
 
-function decode(): Blob {
+function decode(dataUrl: string): Blob {
   const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
   const binary = atob(base64);
   const bytes = new Uint8Array(binary.length);
@@ -16,7 +16,9 @@ function decode(): Blob {
   return new Blob([bytes], { type: MIME });
 }
 
-export async function loadBuiltinAudio(_path: string): Promise<Blob> {
-  if (!cached) cached = Promise.resolve().then(decode);
-  return cached;
+export async function loadBuiltinAudio(path: string): Promise<Blob> {
+  const url = urls[path];
+  if (!url) throw new Error('找不到内置音频');
+  if (!cached.has(path)) cached.set(path, decode(url));
+  return cached.get(path)!;
 }
